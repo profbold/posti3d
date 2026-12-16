@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Posti in classe</title>
+<meta name="claude:search" content="Generatore interattivo dei posti in classe: una pianta dell'aula con i banchi, su cui si trascinano o si toccano i nomi degli alunni per spostarli e scambiarli. Si possono mescolare i posti a caso, fissare alcuni alunni, spostare o aggiungere banchi e salvare più disposizioni. Assomiglia a una mappa dei posti o a un seating chart scolastico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f5,#0e1a22);--ink:light-dark(#10223a,#e8f0f4);--mute:light-dark(#5a6b78,#93a6b3);--wall:light-dark(#8fd0df,#1f4f5e);--floor:light-dark(#e7e8e2,#18262e);--wood:light-dark(#f3e3c4,#5a4a33);--woodb:light-dark(#d8bf8f,#7d6643);--card:light-dark(#fff,#13232d);--line:light-dark(#d5dde2,#2a3d49);--acc:#ff7a1a;--blue:#1e6fd9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--wall);padding:20px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,46px)}
+header p{margin:6px 0 0;color:var(--ink);opacity:.8}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+</style>
+<header><div class="wrap">
+<h1>Posti in classe</h1>
+<p id="sub">Trascina un nome su un banco, oppure tocca due nomi per scambiarli.</p>
+<div class="bar">
+<button id="undo" disabled>Annulla</button>
+<button id="shuffle" class="pri">Posti a caso</button>
+<button id="clear">Svuota banchi</button>
+<button id="edit">Modifica banchi</button>
+<button id="flip">Vista dal fondo</button>
+<button id="copy">Copia elenco</button>
+<span class="mode" role="group" aria-label="Versione"><button id="mpc">PC</button><button id="mmob">Smartphone</button></span>
+</div>
+</div></header>
+
+<style>
+main{padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto;border-radius:14px}
+.room{position:relative;aspect-ratio:4/3;background:var(--floor);border:10px solid var(--wall);border-radius:14px;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.plan{position:absolute;inset:0;transition:transform .4s}
+.room.flip .plan{transform:rotate(180deg)}
+.room.flip .rt{transform:rotate(180deg)}
+.fx{position:absolute;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,1.5cqw,14px);color:var(--mute);font-weight:500}
+.board{left:38%;top:0;width:24%;height:2.4%;background:#2f5d3a;border-radius:0 0 4px 4px}
+.boardl{left:38%;top:2.6%;width:24%}
+.win{left:0;top:6%;width:1.6%;height:60%;background:repeating-linear-gradient(#bfe3f2 0 18%,var(--wall) 18% 20%)}
+.winl{left:2%;top:68%;writing-mode:vertical-rl;transform:rotate(180deg)}
+.hooks{right:0;top:20%;width:1.4%;height:30%;background:repeating-linear-gradient(#333 0 6%,transparent 6% 12%)}
+.hooksl{right:2%;top:52%;writing-mode:vertical-rl}
+.cat{left:38%;top:88%;width:24%;height:8%;background:var(--wood);border:2px solid var(--woodb);border-radius:6px;color:var(--ink)}
+.desk{position:absolute;width:14.5%;height:9%;background:var(--wood);border:2px solid var(--woodb);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:2px}
+.desk.tgt{outline:3px dashed var(--blue);outline-offset:2px}
+.desk.ed{cursor:move;touch-action:none;border-style:dashed}
+.free{font-size:clamp(9px,1.3cqw,12px);color:var(--mute)}
+.st{hyphens:auto;-webkit-hyphens:auto;display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:4px 6px;border-radius:7px;background:var(--card);color:var(--ink);font-weight:600;font-size:clamp(10px,1.55cqw,15px);line-height:1.1;text-align:center;box-shadow:0 1px 2px #0003;cursor:grab;touch-action:none;overflow-wrap:anywhere}
+.st.sel{background:var(--acc);color:#fff}
+.st.lk{box-shadow:inset 0 0 0 2px var(--blue)}
+.st.lk::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);margin-left:4px;flex:none}
+.x{position:absolute;top:-12px;right:-12px;min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--acc);color:#fff;border:0;font-size:16px;line-height:1}
+.ghost{position:fixed;z-index:9;pointer-events:none;transform:translate(-50%,-50%) scale(1.1);font-size:15px;box-shadow:0 6px 16px #0004}
+.note{font-size:13px;color:var(--mute);margin:8px 2px 0}
+body:not(.mob) .room{min-width:620px}
+.mob .room{aspect-ratio:3/4;border-width:6px;max-width:520px;margin:0 auto}.mob .st{font-size:11.5px;padding:3px 3px}.mob .desk{padding:1px}.mob .fx{font-size:10px}.mob header{padding:14px 12px}.mob header h1{font-size:32px}.mob .bar button{flex:1 1 auto;padding:0 10px}.mob .wrap[style]{padding:10px!important}.mob .grid{grid-template-columns:minmax(0,1fr)}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}.mode button{border:0;border-radius:0}
+</style>
+<div class="wrap" style="padding:16px"><div class="grid">
+<section>
+<div class="scroll"><div class="room" id="room"><div class="plan">
+<div class="fx board"></div><div class="fx boardl rt">Lavagna</div>
+<div class="fx win"></div><div class="fx winl">Finestre</div>
+<div class="fx hooks"></div><div class="fx hooksl rt">Attaccapanni</div>
+<div class="fx cat rt">Cattedra</div>
+<div id="desks"></div>
+</div></div></div>
+<p class="note" id="hint">Il puntino blu indica un alunno fissato: resta al suo posto quando mescoli.</p>
+</section>
+
+<style>
+aside{display:grid;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h2{font-size:20px;margin-bottom:8px}
+#bench{min-height:64px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;padding:8px;border-radius:10px;background:var(--floor)}
+#bench .st{font-size:15px;padding:8px 10px}
+#bench.tgt{outline:3px dashed var(--blue)}
+.selbar{display:none;gap:8px;flex-wrap:wrap;margin-top:10px}
+.selbar.show{display:flex}
+.mob .selbar.show{position:fixed;left:8px;right:8px;bottom:8px;z-index:8;margin:0;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px #0003}.mob .selbar button{flex:1 1 30%;padding:0 8px;font-size:15px}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+li{display:flex;align-items:center;gap:6px;justify-content:space-between}
+li span{font-weight:600}li small{color:var(--mute);font-weight:400;display:block}
+li button{min-height:36px;padding:0 10px;font-size:14px}
+textarea{width:100%;min-height:200px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+details summary{cursor:pointer;font-family:Outfit,sans-serif;font-weight:600;font-size:18px;min-height:32px}
+#out{display:none;margin-top:8px}
+</style>
+<aside>
+<div class="box">
+<h2>Senza banco <span id="bc" style="color:var(--mute);font-weight:500"></span></h2>
+<div id="bench"></div>
+<div class="selbar" id="selbar">
+<button id="lock">Fissa al posto</button>
+<button id="unseat">Togli dal banco</button>
+<button id="desel">Annulla scelta</button>
+</div>
+</div>
+<style>
+.rf{display:grid;gap:8px}
+.rf select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;width:100%}
+#rules li{padding:6px 8px;border-radius:8px;background:var(--floor);border-left:4px solid var(--mute)}
+#rules li.ok{border-left-color:#2a9d5c}#rules li.ko{border-left-color:#d63b3b}
+#rules li span{font-weight:500;font-size:15px}
+#rmsg{font-size:14px;margin:8px 0 0}
+#rmsg.ko{color:#d63b3b}#rmsg.ok{color:#2a9d5c}
+</style>
+<div class="box">
+<h2>Preferenze</h2>
+<div class="rf">
+<select id="ra" aria-label="Alunno"></select>
+<select id="rt" aria-label="Regola">
+<option value="front">deve stare davanti</option>
+<option value="notback">non può stare dietro</option>
+<option value="back">deve stare dietro</option>
+<option value="notfront">non può stare davanti</option>
+<option value="win">deve stare lato finestre</option>
+<option value="hooks">deve stare lato attaccapanni</option>
+<option value="next">deve stare accanto a…</option>
+<option value="far">non deve stare vicino a…</option>
+</select>
+<select id="rb" aria-label="Secondo alunno"></select>
+<button id="radd" class="pri">Aggiungi preferenza</button>
+</div>
+<ul id="rules"></ul>
+<p id="rmsg"></p>
+<p class="note">"Posti a caso" cerca una disposizione casuale che rispetti tutte le preferenze. Verde = rispettata, rosso = no. "Vicino" vale anche per il banco davanti o dietro.</p>
+</div>
+<div class="box">
+<h2>Disposizioni salvate</h2>
+<div class="row"><input id="sname" placeholder="Es. Dicembre" aria-label="Nome disposizione"><button id="save" class="pri">Salva</button></div>
+<ul id="saves"></ul>
+</div>
+<div class="box"><details>
+<summary>Gestisci alunni</summary>
+<p class="note" style="margin-top:0">Un nome per riga. Chi aggiungi va tra i "senza banco"; chi togli lascia libero il suo posto.</p>
+<textarea id="names" aria-label="Elenco alunni"></textarea>
+<button id="apply" class="pri" style="margin-top:8px">Applica elenco</button>
+</details></div>
+<div class="box" id="out"><h2>Elenco posti</h2><textarea id="outt" readonly></textarea></div>
+</aside>
+</div></div>
+
+<script>
+{
+const NAMES=["Pietro","Mosè","Giada","Salimata","Anas","Matteo","Cristian","Gabriele","Leon","Andrea C","Blanca","Tiziano","Elia","Elena","Filippo","Andrea P","Vittoria","Maggie","Youssef","Yaya","Alessandro","Giulia"];
+const POS=[[21,8],[35.5,8],[50,8],[64.5,8]];
+for(const y of [24,37,50,63,76])POS.push([1.5,y],[16,y]);
+for(const y of [24,37,50,63])POS.push([69.5,y],[84,y]);
+const KEY="posti-classe-v3",SKEY="posti-classe-saves-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function migrate(){const o=get("posti-classe-v2");if(!o)return null;o.desks.forEach((d,i)=>{const m=/^d(\d+)$/.exec(d.id);const p=m&&POS[+m[1]-1];if(p){d.x=p[0];d.y=p[1]}else d.x=Math.min(d.x,85.5)});return o}
+function fresh(){const desks=POS.map((p,i)=>({id:"d"+(i+1),x:p[0],y:p[1]}));const seat={};NAMES.forEach((n,i)=>{if(desks[i])seat[desks[i].id]=n});return{students:NAMES.slice(),desks,seat,locked:[],rules:[],nid:desks.length+1}}
+let S=get(KEY)||migrate()||fresh(),hist=[],sel=null,edit=false,flip=false,drag=null;
+const room=$("room"),layer=$("desks");
+const deskOf=n=>Object.keys(S.seat).find(k=>S.seat[k]===n);
+function snap(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
+function commit(){put(KEY,S);render()}
+function chip(n){return `<span class="st rt${sel===n?" sel":""}${S.locked.includes(n)?" lk":""}" data-name="${esc(n)}">${esc(n)}</span>`}
+function render(){
+ S.rules=S.rules||[];
+ layer.innerHTML=S.desks.map(d=>{const n=S.seat[d.id];return `<div class="desk${edit?" ed":""}" data-seat="${d.id}" style="left:${d.x}%;top:${d.y}%">${n?chip(n):`<span class="free rt">libero</span>`}${edit?`<button class="x" data-del="${d.id}" aria-label="Elimina banco">×</button>`:""}</div>`}).join("");
+ const free=S.students.filter(n=>!deskOf(n));
+ $("bench").innerHTML=free.map(chip).join("")||`<span class="note" style="margin:0">Tutti seduti. Trascina qui un nome per togliergli il banco.</span>`;
+ const fd=S.desks.length-Object.keys(S.seat).length;
+ $("bc").textContent=`· ${free.length} · banchi liberi ${fd}`;
+ $("undo").disabled=!hist.length;
+ $("selbar").classList.toggle("show",!!sel);
+ if(sel){$("lock").textContent=S.locked.includes(sel)?"Sblocca "+sel:"Fissa "+sel;$("unseat").disabled=!deskOf(sel)}
+ $("sub").textContent=edit?"Modalità banchi: trascina i banchi, tocca × per eliminarne uno.":sel?`Scelto: ${sel}. Tocca un banco o un altro alunno.`:"Trascina un nome su un banco, oppure tocca due nomi per scambiarli.";
+ $("edit").classList.toggle("on",edit);$("edit").textContent=edit?"Fine modifica":"Modifica banchi";
+ $("flip").textContent=flip?"Vista dalla cattedra":"Vista dal fondo";
+ room.classList.toggle("flip",flip);
+ $("names").value=S.students.join("\n");
+ renderSaves();renderRules();
+}
+function place(n,did){const from=deskOf(n),occ=S.seat[did];if(occ===n)return;snap();if(from){if(occ)S.seat[from]=occ;else delete S.seat[from]}S.seat[did]=n;sel=null;commit()}
+function unseat(n){const d=deskOf(n);if(!d)return;snap();delete S.seat[d];sel=null;commit()}
+function swap(a,b){const da=deskOf(a),db=deskOf(b);if(da&&db){snap();S.seat[da]=b;S.seat[db]=a;sel=null;commit()}else if(db)place(a,db);else if(da)place(b,da);else{sel=b;render()}}
+function tapName(n){if(!sel){sel=n;render()}else if(sel===n){sel=null;render()}else swap(sel,n)}
+function frac(e){const r=room.getBoundingClientRect();let fx=(e.clientX-r.left)/r.width*100,fy=(e.clientY-r.top)/r.height*100;return flip?[100-fx,100-fy]:[fx,fy]}
+function hitTarget(e){const el=document.elementFromPoint(e.clientX,e.clientY);return el&&(el.closest(".desk")||el.closest("#bench"))}
+document.addEventListener("pointerdown",e=>{
+ if(e.button>0||e.target.closest("button,input,textarea,summary"))return;
+ const c=e.target.closest(".st"),d=e.target.closest(".desk");
+ if(edit&&d){const p=frac(e),dk=S.desks.find(k=>k.id===d.dataset.seat);drag={t:"d",el:d,dk,ox:p[0]-dk.x,oy:p[1]-dk.y,x0:e.clientX,y0:e.clientY,moved:false}}
+ else if(c&&!edit){drag={t:"s",n:c.dataset.name,x0:e.clientX,y0:e.clientY,moved:false,src:c}}
+ else return;
+ e.preventDefault();
+});
+let lastT=null;
+window.addEventListener("pointermove",e=>{
+ if(!drag)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<6)return;
+ if(!drag.moved){drag.moved=true;if(drag.t==="s"){drag.g=document.createElement("span");drag.g.className="st ghost sel";drag.g.textContent=drag.n;document.body.appendChild(drag.g);drag.src.style.opacity=.35}else snap()}
+ if(drag.t==="s"){drag.g.style.left=e.clientX+"px";drag.g.style.top=e.clientY+"px";const t=hitTarget(e);if(t!==lastT){lastT&&lastT.classList.remove("tgt");t&&t.classList.add("tgt");lastT=t}}
+ else{const p=frac(e);drag.dk.x=Math.max(0,Math.min(85.5,+(p[0]-drag.ox).toFixed(1)));drag.dk.y=Math.max(0,Math.min(91,+(p[1]-drag.oy).toFixed(1)));drag.el.style.left=drag.dk.x+"%";drag.el.style.top=drag.dk.y+"%"}
+});
+function endDrag(e,cancel){
+ if(!drag)return;const g=drag;drag=null;lastT&&lastT.classList.remove("tgt");lastT=null;
+ if(g.t==="s"){if(g.g)g.g.remove();g.src.style.opacity="";if(cancel)return;
+  if(!g.moved){tapName(g.n);return}
+  const t=hitTarget(e);if(!t){render();return}
+  if(t.id==="bench")unseat(g.n);else{const occ=S.seat[t.dataset.seat];if(occ&&occ!==g.n)swap(g.n,occ);else place(g.n,t.dataset.seat)}}
+ else if(g.moved)commit();
+}
+window.addEventListener("pointerup",e=>endDrag(e,false));
+window.addEventListener("pointercancel",e=>endDrag(e,true));
+layer.addEventListener("click",e=>{
+ const del=e.target.closest("[data-del]");
+ if(del){snap();const id=del.dataset.del;delete S.seat[id];S.desks=S.desks.filter(d=>d.id!==id);commit();return}
+ if(edit||e.target.closest(".st"))return;
+ const d=e.target.closest(".desk");if(d&&sel)place(sel,d.dataset.seat);
+});
+$("bench").addEventListener("click",e=>{if(!e.target.closest(".st")&&sel)unseat(sel)});
+$("undo").onclick=()=>{if(!hist.length)return;S=JSON.parse(hist.pop());sel=null;commit()};
+const RL={front:"deve stare davanti",notback:"non può stare dietro",back:"deve stare dietro",notfront:"non può stare davanti",win:"deve stare lato finestre",hooks:"deve stare lato attaccapanni",next:"deve stare accanto a",far:"non deve stare vicino a"};
+const PAIR=["next","far"];
+function checker(){const dm={};for(const d of S.desks)dm[d.id]=d;const ys=S.desks.map(d=>d.y),y0=Math.min(...ys),y1=Math.max(...ys),sp=(y1-y0)||1;
+ return (seat,r)=>{const inv={};for(const k in seat)inv[seat[k]]=dm[k];const a=inv[r.a];
+  if(PAIR.includes(r.t)){const b=inv[r.b];if(!a||!b)return r.t==="far";const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);return r.t==="next"?(dx<16.5&&dy<5):!(dx<16.5&&dy<16)}
+  if(!a)return false;const t=(a.y-y0)/sp,cx=a.x+7.25;
+  return {front:t>0.6,notback:t>=0.35,back:t<0.35,notfront:t<=0.6,win:cx<26,hooks:cx>74}[r.t]}}
+function score(seat,ck){let s=0;for(const r of S.rules)if(!ck(seat,r))s++;return s}
+function solve(){const ck=checker(),keep={};for(const[k,n]of Object.entries(S.seat))if(S.locked.includes(n))keep[k]=n;
+ const pool=S.students.filter(n=>!S.locked.includes(n)||!deskOf(n)),freeD=S.desks.filter(d=>!keep[d.id]),L=Math.max(pool.length,freeD.length);
+ const build=arr=>{const s={...keep};freeD.forEach((d,i)=>{if(arr[i])s[d.id]=arr[i]});return s};
+ let best=null,bs=1e9;
+ for(let r=0;r<40&&bs>0;r++){const arr=pool.concat(Array(L-pool.length).fill(null));for(let i=L-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+  let sc=score(build(arr),ck);
+  for(let it=0;it<2500&&sc>0;it++){const i=Math.floor(Math.random()*L),j=Math.floor(Math.random()*L);if(i===j)continue;[arr[i],arr[j]]=[arr[j],arr[i]];const ns=score(build(arr),ck);if(ns<=sc)sc=ns;else[arr[i],arr[j]]=[arr[j],arr[i]]}
+  if(sc<bs){bs=sc;best=arr.slice()}}
+ return {seat:build(best),bad:bs}}
+$("shuffle").onclick=()=>{snap();const r=solve();S.seat=r.seat;sel=null;commit();
+ const m=$("rmsg");if(!S.rules.length){m.textContent="";return}
+ m.className=r.bad?"ko":"ok";m.textContent=r.bad?`Non sono riuscito a rispettare ${r.bad===1?"una preferenza":r.bad+" preferenze"} (in rosso): forse sono in conflitto tra loro.`:"Tutte le preferenze sono rispettate."};
+function renderRules(){const opts=S.students.map(n=>`<option>${esc(n)}</option>`).join("");const va=$("ra").value,vb=$("rb").value;
+ $("ra").innerHTML=opts;$("rb").innerHTML=opts;if(S.students.includes(va))$("ra").value=va;if(S.students.includes(vb))$("rb").value=vb;
+ $("rb").style.display=PAIR.includes($("rt").value)?"":"none";
+ const ck=checker();
+ $("rules").innerHTML=S.rules.length?S.rules.map((r,i)=>`<li class="${ck(S.seat,r)?"ok":"ko"}"><span><b>${esc(r.a)}</b> ${RL[r.t]}${r.b?` <b>${esc(r.b)}</b>`:""}</span><button data-rr="${i}" aria-label="Elimina preferenza">×</button></li>`).join(""):`<li class="note" style="background:none;border:0">Nessuna preferenza.</li>`}
+$("rt").onchange=renderRules;
+$("radd").onclick=()=>{const a=$("ra").value,t=$("rt").value,b=PAIR.includes(t)?$("rb").value:null;if(!a||(b!==null&&b===a))return;
+ if(S.rules.some(r=>r.a===a&&r.t===t&&r.b===b))return;snap();S.rules.push(b?{a,t,b}:{a,t});commit()};
+$("rules").addEventListener("click",e=>{const b=e.target.closest("[data-rr]");if(!b)return;snap();S.rules.splice(+b.dataset.rr,1);commit()});
+$("clear").onclick=()=>{snap();const keep={};for(const[k,n]of Object.entries(S.seat))if(S.locked.includes(n))keep[k]=n;S.seat=keep;sel=null;commit()};
+$("edit").onclick=()=>{edit=!edit;sel=null;
+ if(edit&&!$("add")){const b=document.createElement("button");b.id="add";b.textContent="Aggiungi banco";b.onclick=()=>{snap();S.desks.push({id:"d"+(S.nid++),x:42.75,y:44});commit()};$("edit").after(b)}
+ if(!edit&&$("add"))$("add").remove();render()};
+$("flip").onclick=()=>{flip=!flip;render()};
+$("lock").onclick=()=>{if(!sel)return;snap();S.locked=S.locked.includes(sel)?S.locked.filter(n=>n!==sel):[...S.locked,sel];sel=null;commit()};
+$("unseat").onclick=()=>sel&&unseat(sel);
+$("desel").onclick=()=>{sel=null;render()};
+function listText(){const ds=S.desks.filter(d=>S.seat[d.id]).sort((a,b)=>a.y-b.y||a.x-b.x);const rows=[];for(const d of ds){const r=rows[rows.length-1];if(r&&Math.abs(r.y-d.y)<5)r.n.push(S.seat[d.id]);else rows.push({y:d.y,n:[S.seat[d.id]]})}
+ const free=S.students.filter(n=>!deskOf(n));return rows.map((r,i)=>`Fila ${i+1} (dal fondo): ${r.n.join(", ")}`).join("\n")+(free.length?`\nSenza banco: ${free.join(", ")}`:"")}
+$("copy").onclick=async()=>{const t=listText();$("outt").value=t;$("out").style.display="block";try{await navigator.clipboard.writeText(t);$("copy").textContent="Copiato"}catch(e){$("copy").textContent="Copia dal riquadro";$("outt").select()}setTimeout(()=>$("copy").textContent="Copia elenco",1800)};
+$("apply").onclick=()=>{const list=[...new Set($("names").value.split("\n").map(s=>s.trim()).filter(Boolean))];snap();S.students=list;for(const[k,n]of Object.entries(S.seat))if(!list.includes(n))delete S.seat[k];S.locked=S.locked.filter(n=>list.includes(n));S.rules=(S.rules||[]).filter(r=>list.includes(r.a)&&(!r.b||list.includes(r.b)));sel=null;commit()};
+let pendingDel=null;
+function renderSaves(){const sv=get(SKEY)||[];$("saves").innerHTML=sv.length?sv.map((s,i)=>`<li><span>${esc(s.name)}<small>${esc(s.date)}</small></span><span style="display:flex;gap:6px"><button data-load="${i}">Carica</button><button data-rm="${i}">${pendingDel===i?"Conferma":"Elimina"}</button></span></li>`).join(""):`<li class="note">Nessuna disposizione salvata.</li>`}
+$("save").onclick=()=>{const sv=get(SKEY)||[];const d=new Date();const name=$("sname").value.trim()||`Disposizione ${sv.length+1}`;sv.unshift({name,date:d.toLocaleDateString("it-IT")+" "+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),state:JSON.parse(JSON.stringify(S))});put(SKEY,sv);$("sname").value="";renderSaves()};
+$("saves").addEventListener("click",e=>{const sv=get(SKEY)||[];const l=e.target.closest("[data-load]"),r=e.target.closest("[data-rm]");
+ if(l){snap();S=JSON.parse(JSON.stringify(sv[+l.dataset.load].state));sel=null;commit()}
+ if(r){const i=+r.dataset.rm;if(pendingDel===i){sv.splice(i,1);put(SKEY,sv);pendingDel=null}else pendingDel=i;renderSaves()}});
+let mob=get("posti-mode");if(mob===null)mob=innerWidth<700;
+function setMode(m){mob=m;put("posti-mode",m);document.body.classList.toggle("mob",m);$("mpc").classList.toggle("on",!m);$("mmob").classList.toggle("on",m)}
+$("mpc").onclick=()=>setMode(false);$("mmob").onclick=()=>setMode(true);setMode(mob);
+render();
+}
+</script>
+</body>
+</html>
